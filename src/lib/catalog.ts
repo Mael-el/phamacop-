@@ -264,13 +264,33 @@ export async function getStudies() {
   return rows.map((study) => ({ ...study, plants: plantMap.get(study.id) ?? [] }));
 }
 
+export type RegionCoverage = { name: string; plantCount: number };
+
+export async function getRegionCoverage(): Promise<RegionCoverage[]> {
+  const rows = await db.select({ sourceRegions: plants.sourceRegions }).from(plants);
+  const counts = new Map<string, Set<number>>();
+  rows.forEach((row, index) => {
+    for (const raw of row.sourceRegions) {
+      const name = raw.split(" (")[0]?.trim();
+      if (!name) continue;
+      const current = counts.get(name) ?? new Set<number>();
+      current.add(index);
+      counts.set(name, current);
+    }
+  });
+  return [...counts.entries()]
+    .map(([name, plantIds]) => ({ name, plantCount: plantIds.size }))
+    .sort((a, b) => b.plantCount - a.plantCount || a.name.localeCompare(b.name, "fr"));
+}
+
 export async function getHomeData() {
-  const [plantList, studyList, pathologyList, mechanismList, compoundList] = await Promise.all([
+  const [plantList, studyList, pathologyList, mechanismList, compoundList, regions] = await Promise.all([
     getPlants(),
     getStudies(),
     getPathologies(),
     getMechanisms(),
     getCompounds(),
+    getRegionCoverage(),
   ]);
   return {
     plants: plantList,
@@ -278,6 +298,7 @@ export async function getHomeData() {
     pathologies: pathologyList,
     mechanisms: mechanismList,
     compounds: compoundList,
+    regions,
     stats: {
       plants: plantList.length,
       studies: studyList.length,

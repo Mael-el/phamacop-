@@ -13,7 +13,14 @@ const navigation = [
 
 export function SiteHeader() {
   return (
-    <header className="site-header">
+    <>
+      <div className="promo-banner">
+        <div className="wrap promo-banner-inner">
+          <span><strong>Version de démonstration :</strong> classements provisoires, validation experte indépendante en cours.</span>
+          <Link href="/preuves/methodologie">Lire la méthodologie <Icon name="arrow" size={13} /></Link>
+        </div>
+      </div>
+      <header className="site-header">
       <div className="header-main wrap">
         <Link href="/" className="brand" aria-label="Pharmacopée végétale, accueil">
           <span className="brand-mark"><Icon name="leaf" size={23} /></span>
@@ -30,6 +37,7 @@ export function SiteHeader() {
       <nav className="mobile-nav wrap" aria-label="Navigation principale mobile">
         {navigation.map((item) => <Link href={item.href} key={item.href}>{item.label}</Link>)}
       </nav>
-    </header>
+      </header>
+    </>
   );
 }

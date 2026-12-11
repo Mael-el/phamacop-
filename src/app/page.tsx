@@ -4,14 +4,18 @@ import { Icon } from "@/components/icon";
 import { PlantCard } from "@/components/plant-card";
 import { SearchForm } from "@/components/search-form";
 import { StudyCard } from "@/components/study-card";
-import { getHomeData } from "@/lib/catalog";
+import { getHomeData, getPlantBySlug } from "@/lib/catalog";
+import { EvidenceBadge } from "@/components/evidence-badge";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const { plants, studies, stats } = await getHomeData();
+  const { plants, studies, stats, regions } = await getHomeData();
   const featuredPlants = plants.slice(0, 3);
   const latestStudies = studies.slice(0, 3);
+  const examplePlant = await getPlantBySlug("nauclea-latifolia");
+  const exampleClaim = examplePlant?.claims[0] ?? null;
+  const exampleStudy = exampleClaim?.sources[0] ?? null;
 
   return (
     <main>
@@ -56,6 +60,14 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <div className="trust-strip" aria-label="Nos engagements">
+        <div className="wrap trust-strip-inner">
+          <span className="trust-item"><Icon name="book" size={15} /> Sources DOI &amp; PubMed</span>
+          <span className="trust-item"><Icon name="flask" size={15} /> Niveaux de preuve explicites</span>
+          <span className="trust-item"><Icon name="shield" size={15} /> Aucune prescription, aucun diagnostic</span>
+        </div>
+      </div>
+
       <section className="section">
         <div className="wrap">
           <div className="section-heading">
@@ -72,6 +84,59 @@ export default async function HomePage() {
           ) : (
             <div className="empty-note">Le catalogue se prépare. Les premières fiches sourcées apparaîtront ici.</div>
           )}
+        </div>
+      </section>
+
+      <section className="section section-tinted">
+        <div className="wrap">
+          <div className="section-heading">
+            <div>
+              <p className="section-kicker">Couverture géographique</p>
+              <h2>Une région,<br />un corpus documenté.</h2>
+            </div>
+            <p>L’herbier recense des plantes étudiées ou rapportées dans les publications et enquêtes citées. Le nombre d’espèces documentées par zone évolue à chaque intégration vérifiée.</p>
+          </div>
+          <div className="region-grid">
+            {regions.map((region) => (
+              <div className="region-card" key={region.name}>
+                <span className="region-name">{region.name}</span>
+                <span className="region-count">{region.plantCount} espèce{region.plantCount > 1 ? "s" : ""}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 22 }}><Link className="text-link" href="/plantes">Explorer les plantes par zone <Icon name="arrow" size={15} /></Link></div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="wrap">
+          <div className="section-heading">
+            <div>
+              <p className="section-kicker">Pour qui ?</p>
+              <h2>Une plateforme,<br />trois façons d’explorer.</h2>
+            </div>
+            <p>Que vous cherchiez une référence, un contexte ou une première approche, chaque parcours reste relié aux mêmes sources vérifiées.</p>
+          </div>
+          <div className="audience-grid">
+            <article className="audience-card">
+              <span className="audience-icon"><Icon name="book" size={20} /></span>
+              <h3>Chercheurs &amp; étudiants</h3>
+              <p>Remonter d’une plante à ses études, comparer les modèles expérimentaux et retrouver chaque DOI en un clic.</p>
+              <Link className="text-link" href="/publications">Parcourir la bibliographie <Icon name="arrow" size={15} /></Link>
+            </article>
+            <article className="audience-card">
+              <span className="audience-icon"><Icon name="flask" size={20} /></span>
+              <h3>Professionnels de santé</h3>
+              <p>Comprendre ce que les données montrent — et ce qu’elles ne montrent pas — avant toute discussion avec un patient.</p>
+              <Link className="text-link" href="/preuves/methodologie">Lire la méthodologie <Icon name="arrow" size={15} /></Link>
+            </article>
+            <article className="audience-card">
+              <span className="audience-icon"><Icon name="leaf" size={20} /></span>
+              <h3>Public curieux</h3>
+              <p>Découvrir les usages rapportés dans les communautés, sans les confondre avec une preuve d’efficacité.</p>
+              <Link className="text-link" href="/comprendre">Comprendre la différence <Icon name="arrow" size={15} /></Link>
+            </article>
+          </div>
         </div>
       </section>
 
@@ -93,6 +158,43 @@ export default async function HomePage() {
           <div style={{ marginTop: 23 }}><Link className="text-link" href="/pathologies/paludisme">Parcourir le dossier paludisme <Icon name="arrow" size={16} /></Link></div>
         </div>
       </section>
+
+      {exampleClaim && exampleStudy && examplePlant && (
+        <section className="section">
+          <div className="wrap">
+            <div className="section-heading">
+              <div>
+                <p className="section-kicker">Un exemple concret</p>
+                <h2>De l’affirmation<br />à sa limite.</h2>
+              </div>
+              <p>Voici comment une affirmation est tracée dans la base — du résultat publié jusqu’à ce qu’il ne démontre pas. Aucune étape n’est masquée.</p>
+            </div>
+            <div className="example-chain">
+              <div className="example-step">
+                <span className="example-step-label">01 · L’affirmation</span>
+                <p className="example-claim">{exampleClaim.claimText}</p>
+                <Link className="text-link" href={`/plantes/${examplePlant.plant.slug}`}>Fiche <em>{examplePlant.plant.scientificName}</em> <Icon name="arrow" size={14} /></Link>
+              </div>
+              <div className="example-step">
+                <span className="example-step-label">02 · Le niveau de preuve</span>
+                <EvidenceBadge level={exampleClaim.evidenceLevel} />
+                <p>{exampleClaim.rationale}</p>
+              </div>
+              <div className="example-step">
+                <span className="example-step-label">03 · La source</span>
+                <p><strong>{exampleStudy.authors} ({exampleStudy.year})</strong><br />{exampleStudy.title}<br /><span className="example-journal">{exampleStudy.journal}</span></p>
+                {exampleStudy.doi && <a className="doi-link" href={`https://doi.org/${exampleStudy.doi}`} target="_blank" rel="noreferrer">DOI : {exampleStudy.doi} <Icon name="external" size={12} /></a>}
+                {exampleStudy.pmid && <a className="doi-link" href={`https://pubmed.ncbi.nlm.nih.gov/${exampleStudy.pmid}/`} target="_blank" rel="noreferrer">PMID : {exampleStudy.pmid} <Icon name="external" size={12} /></a>}
+              </div>
+              <div className="example-step example-step-limit">
+                <span className="example-step-label">04 · La limite</span>
+                <p>{exampleClaim.limitations}</p>
+                <Link className="text-link" href="/preuves/methodologie">Que signifie ce niveau ? <Icon name="arrow" size={14} /></Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="section section-tinted">
         <div className="wrap">
@@ -129,6 +231,113 @@ export default async function HomePage() {
               <p>Une même espèce peut avoir plusieurs propriétés étudiées et plusieurs niveaux de preuve. Les classements de cette version de démonstration sont provisoires et attendent une validation experte indépendante.</p>
             </div>
             <Link className="button button-primary" href="/preuves/methodologie">Lire la méthodologie <Icon name="arrow" size={15} /></Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="wrap">
+          <div className="section-heading">
+            <div>
+              <p className="section-kicker">Nos garanties</p>
+              <h2>Ce que cette base<br />ne fera jamais.</h2>
+            </div>
+            <p>Contrairement aux groupes de discussion ou aux listes de remèdes, chaque information ici est traçable jusqu’à sa source — ou elle n’y figure pas.</p>
+          </div>
+          <div className="guarantee-grid">
+            <article className="guarantee-card">
+              <span className="guarantee-icon"><Icon name="book" size={19} /></span>
+              <h3>Chaque affirmation est sourcée</h3>
+              <p>DOI ou PMID obligatoire, lien direct vers la publication, auteurs et année affichés. Pas de source, pas d’affirmation.</p>
+            </article>
+            <article className="guarantee-card">
+              <span className="guarantee-icon"><Icon name="shield" size={19} /></span>
+              <h3>Les limites sont affichées</h3>
+              <p>Modèle expérimental, extrait testé, ce que l’étude ne démontre pas : les limites accompagnent toujours le résultat.</p>
+            </article>
+            <article className="guarantee-card">
+              <span className="guarantee-icon"><Icon name="leaf" size={19} /></span>
+              <h3>Tradition et science séparées</h3>
+              <p>Les usages rapportés sont documentés dans un registre distinct ; ils ne deviennent jamais un niveau de preuve.</p>
+            </article>
+            <article className="guarantee-card">
+              <span className="guarantee-icon"><Icon name="flask" size={19} /></span>
+              <h3>Aucune recommandation de soin</h3>
+              <p>Pas de dose, pas de préparation conseillée, pas de diagnostic. Un résultat de laboratoire ne devient jamais un conseil.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section className="section section-tinted">
+        <div className="wrap">
+          <div className="section-heading">
+            <div>
+              <p className="section-kicker">Questions fréquentes</p>
+              <h2>Tout ce que vous<br />vous demandez.</h2>
+            </div>
+          </div>
+          <div className="faq-list">
+            <details className="faq-item">
+              <summary>Cette base remplace-t-elle un avis médical ?</summary>
+              <p>Non. Elle documente des usages rapportés et des résultats d’études, avec leurs limites. Elle ne pose ni diagnostic ni recommandation de soin, et ne remplace jamais l’avis d’un professionnel de santé.</p>
+            </details>
+            <details className="faq-item">
+              <summary>D’où viennent les études citées ?</summary>
+              <p>Chaque étude est référencée par son DOI ou son PMID, avec un lien direct vers la publication. Les notices PubMed recueillies automatiquement restent dans une file de veille, en attente de vérification humaine, avant toute intégration.</p>
+            </details>
+            <details className="faq-item">
+              <summary>Que signifie « préclinique » ?</summary>
+              <p>Que le résultat provient d’essais en laboratoire, ex vivo ou sur modèles animaux. Il décrit ce qui a été mesuré dans ces conditions, sans démontrer un bénéfice ou une sécurité chez l’humain.</p>
+            </details>
+            <details className="faq-item">
+              <summary>Pourquoi les usages traditionnels sont-ils séparés ?</summary>
+              <p>Parce qu’un usage rapporté dans une communauté est une information précieuse sur les pratiques, mais pas une preuve d’efficacité. Les deux registres sont documentés côte à côte, jamais confondus.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="wrap">
+          <div className="section-heading">
+            <div>
+              <p className="section-kicker">Pour aller plus loin</p>
+              <h2>Trois portes d’entrée<br />supplémentaires.</h2>
+            </div>
+          </div>
+          <div className="further-grid">
+            <Link className="further-card" href="/comprendre">
+              <span className="further-tag">Comprendre</span>
+              <h3>Tradition ou science ?</h3>
+              <p>Les réflexes pour lire un usage rapporté sans le confondre avec une preuve d’efficacité.</p>
+              <span className="text-link">Lire le guide <Icon name="arrow" size={15} /></span>
+            </Link>
+            <Link className="further-card" href="/preuves/methodologie">
+              <span className="further-tag">Méthode</span>
+              <h3>Comment les niveaux sont attribués</h3>
+              <p>Les critères, les définitions et les limites de chaque niveau de preuve, en toute transparence.</p>
+              <span className="text-link">Voir la méthode <Icon name="arrow" size={15} /></span>
+            </Link>
+            <Link className="further-card" href="/veille">
+              <span className="further-tag">Veille</span>
+              <h3>Les notices en attente</h3>
+              <p>Les publications PubMed recueillies automatiquement, avant vérification humaine et intégration.</p>
+              <span className="text-link">Consulter la veille <Icon name="arrow" size={15} /></span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="section section-compact">
+        <div className="wrap">
+          <div className="veille-cta">
+            <div>
+              <p className="section-kicker">Veille bibliographique</p>
+              <h2>Restez informé des nouvelles notices.</h2>
+              <p>Chaque recherche interroge PubMed ; les notices retrouvées attendent une vérification humaine avant toute intégration. Consultez la file en cours.</p>
+            </div>
+            <Link className="button button-primary" href="/veille">Voir la veille <Icon name="arrow" size={15} /></Link>
           </div>
         </div>
       </section>
